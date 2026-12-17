@@ -322,15 +322,26 @@ export function detectQuad(src) {
   const gray = boxBlur(grayOf(data, n), w, h, 2);
   const cands = [];
 
-  // Estrategia 1: bordes (Sobel + Otsu) y relleno del fondo desde los bordes de la imagen.
+  // Estrategia 1: bordes (Sobel por canal de color + Otsu) y relleno del fondo desde los bordes de la imagen.
+  // Usar el color detecta bordes entre zonas de brillo parecido (p. ej. franja azul del DNI sobre mesa oscura).
   {
+    const chans = [0, 1, 2].map(ch => {
+      const a = new Uint8ClampedArray(n);
+      for (let i = 0, j = ch; i < n; i++, j += 4) a[i] = data[j];
+      return boxBlur(a, w, h, 2);
+    });
     const mag = new Uint8ClampedArray(n);
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         const i = y * w + x;
-        const gx = -gray[i - w - 1] - 2 * gray[i - 1] - gray[i + w - 1] + gray[i - w + 1] + 2 * gray[i + 1] + gray[i + w + 1];
-        const gy = -gray[i - w - 1] - 2 * gray[i - w] - gray[i - w + 1] + gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1];
-        mag[i] = Math.min(255, Math.hypot(gx, gy) / 4);
+        let best = 0;
+        for (const gray of chans) {
+          const gx = -gray[i - w - 1] - 2 * gray[i - 1] - gray[i + w - 1] + gray[i - w + 1] + 2 * gray[i + 1] + gray[i + w + 1];
+          const gy = -gray[i - w - 1] - 2 * gray[i - w] - gray[i - w + 1] + gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1];
+          const m = gx * gx + gy * gy;
+          if (m > best) best = m;
+        }
+        mag[i] = Math.min(255, Math.sqrt(best) / 4);
       }
     }
     const t = Math.max(12, otsu(mag));
@@ -542,13 +553,127 @@ export function drawWatermark(canvas, text) {
 
 // ---------- render completo de una página ----------
 
+// ---------- acabado de tarjetas (DNI) ----------
+
+export const CARD_RADIUS = 3.18 / 85.6;     // radio de esquina ISO ID-1 relativo al ancho
+export const PAPER = [244, 243, 239];       // tono de folio real (no blanco puro)
+
+// Punto de un cuadrilátero en coordenadas (u, v) ∈ [0,1]² (interpolación bilineal).
+function quadPoint(q, u, v) {
+  const [tl, tr, br, bl] = q;
+  const top = [tl[0] + (tr[0] - tl[0]) * u, tl[1] + (tr[1] - tl[1]) * u];
+  const bot = [bl[0] + (br[0] - bl[0]) * u, bl[1] + (br[1] - bl[1]) * u];
+  return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v];
+}
+
+// Recorta un margen fino hacia dentro para que no asome la mesa por los bordes.
+export function trimQuad(q, e = 0.012) {
+  return [quadPoint(q, e, e), quadPoint(q, 1 - e, e), quadPoint(q, 1 - e, 1 - e), quadPoint(q, e, 1 - e)];
+}
+
+// Afina el recorte del DNI buscando la tarjeta real cerca del marco guía.
+export function refineCardQuad(src, guide) {
+  const { w: W, h: H } = sizeOf(src);
+  const xs = guide.map(p => p[0]), ys = guide.map(p => p[1]);
+  const gw = Math.max(...xs) - Math.min(...xs), gh = Math.max(...ys) - Math.min(...ys);
+  const x0 = Math.max(0, Math.min(...xs) - gw * 0.12), y0 = Math.max(0, Math.min(...ys) - gh * 0.18);
+  const x1 = Math.min(W, Math.max(...xs) + gw * 0.12), y1 = Math.min(H, Math.max(...ys) + gh * 0.18);
+  const sub = makeCanvas(x1 - x0, y1 - y0);
+  sub.getContext('2d').drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, sub.width, sub.height);
+  const q = detectQuad(sub);
+  freeCanvas(sub);
+  if (!q) return null;
+  const abs = q.map(([x, y]) => [x + x0, y + y0]);
+  const ratioArea = quadArea(abs) / quadArea(guide);
+  const [tl, tr, br, bl] = abs;
+  const aspect = Math.max(dist(tl, tr), dist(bl, br)) / Math.max(dist(tl, bl), dist(tr, br));
+  if (ratioArea < 0.55 || ratioArea > 1.35) return null;
+  if (Math.abs(aspect - ID_RATIO) / ID_RATIO > 0.22) return null;
+  // En una tarjeta de esquinas redondeadas el punto extremo cae dentro de la esquina real:
+  // lo sacamos en diagonal (r·(√2−1)) para recuperar la esquina "virtual" del rectángulo.
+  const r = Math.max(dist(tl, tr), dist(bl, br)) * CARD_RADIUS;
+  const cx = abs.reduce((t, p) => t + p[0], 0) / 4, cy = abs.reduce((t, p) => t + p[1], 0) / 4;
+  return abs.map(([x, y]) => {
+    const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1, o = r * (Math.SQRT2 - 1);
+    return [Math.min(W, Math.max(0, x + (dx / l) * o)), Math.min(H, Math.max(0, y + (dy / l) * o))];
+  });
+}
+
+function roundRectPath(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// Devuelve la tarjeta con las esquinas redondeadas (esquinas transparentes).
+export function roundCard(c) {
+  const out = makeCanvas(c.width, c.height);
+  const g = out.getContext('2d');
+  const r = Math.max(c.width, c.height) * CARD_RADIUS;
+  roundRectPath(g, 0, 0, c.width, c.height, r);
+  g.clip();
+  g.drawImage(c, 0, 0);
+  freeCanvas(c);
+  return out;
+}
+
+// Coloca la tarjeta sobre papel con una sombra suave, como en un escáner de verdad.
+// Devuelve el canvas y el margen añadido por lado (en píxeles) para colocarla a tamaño real.
+export function cardOnPaper(card, paper = PAPER) {
+  const pad = Math.round(Math.max(card.width, card.height) * 0.04);
+  const c = makeCanvas(card.width + pad * 2, card.height + pad * 2);
+  const g = c.getContext('2d');
+  g.fillStyle = `rgb(${paper.join(',')})`;
+  g.fillRect(0, 0, c.width, c.height);
+  const r = Math.max(card.width, card.height) * CARD_RADIUS;
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.22)';
+  g.shadowBlur = pad * 0.45;
+  g.shadowOffsetY = pad * 0.12;
+  roundRectPath(g, pad, pad, card.width, card.height, r);
+  g.fillStyle = 'rgb(200,200,200)';
+  g.fill();
+  g.restore();
+  g.drawImage(card, pad, pad);
+  // canto fino de la tarjeta
+  roundRectPath(g, pad + 0.5, pad + 0.5, card.width - 1, card.height - 1, r);
+  g.strokeStyle = 'rgba(0,0,0,0.12)';
+  g.lineWidth = 1;
+  g.stroke();
+  return { canvas: c, pad };
+}
+
+// Aspecto de fotocopia: grises con algo de contraste y blancos un poco apagados.
+function photocopy(img) {
+  const d = img.data;
+  const lut = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    const s = t * t * (3 - 2 * t);                 // curva en S suave
+    lut[i] = 14 + (0.65 * s + 0.35 * t) * 226;     // negros no puros, blancos ~240
+  }
+  for (let j = 0; j < d.length; j += 4) {
+    const L = lut[(d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8];
+    d[j] = d[j + 1] = d[j + 2] = L;
+  }
+}
+
+// ---------- render completo de una página ----------
+
 // page: { blob, w, h, quad, rot, filter, kind }
-export async function renderPage(page, maxSide, { watermark = '' } = {}) {
+// opts.style: 'color' | 'bw' (solo tarjetas) · las tarjetas salen con esquinas redondeadas (transparentes)
+export async function renderPage(page, maxSide, { watermark = '', style = 'color' } = {}) {
   const img = await loadImage(page.blob);
   const { w: W, h: H } = sizeOf(img);
-  const target = outputSize(page.quad, page.kind, maxSide);
+  const isCard = page.kind === 'id';
+  const quad = isCard ? trimQuad(page.quad) : page.quad;
+  const target = outputSize(quad, page.kind, maxSide);
   // Reducimos la fuente antes de corregir la perspectiva si la salida es pequeña (más rápido).
-  const [tl, tr, br, bl] = page.quad;
+  const [tl, tr, br, bl] = quad;
   const srcLong = Math.max(dist(tl, tr), dist(bl, br), dist(tl, bl), dist(tr, br));
   const k = Math.min(1, (Math.max(target.w, target.h) * 1.25) / srcLong);
   const sc = makeCanvas(W * k, H * k);
@@ -558,13 +683,14 @@ export async function renderPage(page, maxSide, { watermark = '' } = {}) {
   const kx = sc.width / W, ky = sc.height / H;
   const src = sg.getImageData(0, 0, sc.width, sc.height);
   freeCanvas(sc);
-  const q = page.quad.map(([x, y]) => [x * kx, y * ky]);
+  const q = quad.map(([x, y]) => [x * kx, y * ky]);
   const out = warp(src, q, target.w, target.h);
   applyFilter(out, page.filter);
+  if (isCard && style === 'bw') photocopy(out);
 
   const rot = ((page.rot % 360) + 360) % 360;
   const swap = rot === 90 || rot === 270;
-  const c = makeCanvas(swap ? out.height : out.width, swap ? out.width : out.height);
+  let c = makeCanvas(swap ? out.height : out.width, swap ? out.width : out.height);
   const g = c.getContext('2d');
   if (!rot) {
     g.putImageData(out, 0, 0);
@@ -578,5 +704,6 @@ export async function renderPage(page, maxSide, { watermark = '' } = {}) {
     freeCanvas(tmp);
   }
   if (watermark) drawWatermark(c, watermark);
+  if (isCard) c = roundCard(c);
   return c;
 }

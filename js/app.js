@@ -1,6 +1,7 @@
 import {
   MAX_SIDE, normalizeImage, loadImage, drawScaled, toBlob, freeCanvas, makeCanvas,
   detectQuad, insetQuad, fullQuad, orderQuad, isConvex, renderPage, FILTERS, sizeOf,
+  refineCardQuad, cardOnPaper, PAPER,
 } from './imaging.js';
 import { buildPdf, fitInto, idSheetLayout, A4 } from './pdf.js';
 
@@ -82,9 +83,10 @@ function schedulePreview(page) {
   renderQueue = renderQueue.then(async () => {
     if (!state.pages.includes(page) || page.ver !== v) return;
     const c = await renderPage(page, PREVIEW_SIDE);
-    const pBlob = await toBlob(c, 'image/jpeg', 0.85);
+    const card = page.kind === 'id';
+    const pBlob = await toBlob(c, card ? 'image/png' : 'image/jpeg', 0.85);
     const t = drawScaled(c, THUMB_SIDE);
-    const tBlob = await toBlob(t, 'image/jpeg', 0.8);
+    const tBlob = await toBlob(t, card ? 'image/png' : 'image/jpeg', 0.8);
     freeCanvas(c); freeCanvas(t);
     if (page.ver !== v) return;
     revokePage(page);
@@ -247,9 +249,13 @@ async function capture() {
     flash();
     if (navigator.vibrate) navigator.vibrate(30);
     const kind = state.mode === 'id' ? 'id' : 'doc';
-    const quad = kind === 'id'
-      ? guideQuad(c.width, c.height)
-      : (detectQuad(c) || insetQuad(c.width, c.height, 0.04));
+    let quad;
+    if (kind === 'id') {
+      const guide = guideQuad(c.width, c.height);
+      quad = refineCardQuad(c, guide) || guide;
+    } else {
+      quad = detectQuad(c) || insetQuad(c.width, c.height, 0.04);
+    }
     flyThumb(c);
     const blob = await toBlob(c, 'image/jpeg', 0.92);
     const w = c.width, h = c.height;
@@ -731,7 +737,7 @@ $('filter-done').addEventListener('click', closeSheet);
 
 // ---------- exportar ----------
 
-const ex = { format: 'pdf', size: 'a4', quality: 'high', files: null };
+const ex = { format: 'pdf', size: 'a4', quality: 'high', idStyle: 'color', files: null };
 
 function today(sep = '-') {
   const d = new Date();
@@ -754,6 +760,7 @@ function refreshExportUI() {
   const hasDoc = state.pages.some(p => p.kind === 'doc');
   $('ex-size-field').hidden = ex.format !== 'pdf' || !hasDoc;
   $('ex-id-note').hidden = !(hasId && ex.format === 'pdf');
+  $('ex-idstyle-field').hidden = !hasId;
   $('wm-fields').hidden = !$('ex-wm').checked;
   $('wm-preview').textContent = $('ex-wm').checked ? `Se verá: «${watermarkText()}»` : '';
   resetExportResult();
@@ -775,7 +782,7 @@ function openExportSheet() {
   openSheet('sheet-export');
 }
 
-for (const [group, key] of [['ex-format', 'format'], ['ex-size', 'size'], ['ex-quality', 'quality']]) {
+for (const [group, key] of [['ex-format', 'format'], ['ex-size', 'size'], ['ex-quality', 'quality'], ['ex-idstyle', 'idStyle']]) {
   $(group).addEventListener('click', e => {
     const b = e.target.closest('[data-v]'); if (!b) return;
     ex[key] = b.dataset.v; setSeg(group, ex[key]); refreshExportUI();
@@ -814,8 +821,11 @@ async function exportFiles() {
   let done = 0;
   const render = async p => {
     progress(done, total, `Procesando página ${done + 1} de ${total}…`);
-    const c = await renderPage(p, p.kind === 'id' ? Q.id : Q.doc, { watermark: wm });
+    let c = await renderPage(p, p.kind === 'id' ? Q.id : Q.doc, { watermark: wm, style: ex.idStyle });
+    let pad = 0;
+    if (p.kind === 'id') { const r = cardOnPaper(c, PAPER); freeCanvas(c); c = r.canvas; pad = r.pad; }
     done++;
+    c.cardPad = pad;
     return c;
   };
 
@@ -840,11 +850,19 @@ async function exportFiles() {
       const cards = [];
       for (const g of group) {
         const c = await render(g);
-        cards.push({ bytes: await canvasToBytes(c, Q.q), pxW: c.width, pxH: c.height });
+        const pad = c.cardPad;
+        cards.push({ bytes: await canvasToBytes(c, 0.9), pxW: c.width, pxH: c.height, cw: c.width - 2 * pad, ch: c.height - 2 * pad, pad });
         freeCanvas(c);
       }
-      const places = idSheetLayout(cards);
-      sheets.push({ w: A4.w, h: A4.h, images: cards.map((c, k) => ({ ...c, ...places[k] })) });
+      // la tarjeta (sin el margen de papel) mide 85,6 × 53,98 mm exactos
+      const places = idSheetLayout(cards.map(c => ({ pxW: c.cw, pxH: c.ch })));
+      sheets.push({
+        w: A4.w, h: A4.h, bg: PAPER,
+        images: cards.map((c, k) => {
+          const pl = places[k], sx = pl.dw / c.cw, sy = pl.dh / c.ch;
+          return { bytes: c.bytes, pxW: c.pxW, pxH: c.pxH, x: pl.x - c.pad * sx, y: pl.y - c.pad * sy, dw: c.pxW * sx, dh: c.pxH * sy };
+        }),
+      });
     } else {
       const c = await render(p);
       const im = { bytes: await canvasToBytes(c, Q.q), pxW: c.width, pxH: c.height };

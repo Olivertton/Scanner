@@ -7,7 +7,7 @@ export const A4 = { w: 595.28, h: 841.89 };
 const enc = new TextEncoder();
 const num = v => (Math.round(v * 100) / 100).toString();
 
-// sheets: [{ w, h, images: [{ bytes: Uint8Array, pxW, pxH, x, y, dw, dh }] }]
+// sheets: [{ w, h, bg?: [r,g,b], images: [{ bytes: Uint8Array, pxW, pxH, x, y, dw, dh }] }]
 // Coordenadas en puntos, origen abajo-izquierda (convención PDF).
 export function buildPdf(sheets) {
   const chunks = [];
@@ -48,8 +48,9 @@ export function buildPdf(sheets) {
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(sheet.w)} ${num(sheet.h)}] ` +
       `/Resources << /XObject << ${xobj} >> >> /Contents ${contentId} 0 R >>`);
 
-    const ops = sheet.images.map((im, i) =>
-      `q ${num(im.dw)} 0 0 ${num(im.dh)} ${num(im.x)} ${num(im.y)} cm /Im${i} Do Q`).join('\n');
+    const bg = sheet.bg ? [`${sheet.bg.map(v => num(v / 255)).join(' ')} rg 0 0 ${num(sheet.w)} ${num(sheet.h)} re f`] : [];
+    const ops = bg.concat(sheet.images.map((im, i) =>
+      `q ${num(im.dw)} 0 0 ${num(im.dh)} ${num(im.x)} ${num(im.y)} cm /Im${i} Do Q`)).join('\n');
     const content = enc.encode(ops);
     obj(contentId, () => {
       write(`<< /Length ${content.length} >>\nstream\n`);

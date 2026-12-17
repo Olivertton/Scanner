@@ -1,5 +1,5 @@
 // Service Worker: guarda solo el código de la app (nunca tus fotos) para que funcione sin conexión.
-const VERSION = 'scanner-v1.0.0';
+const VERSION = 'scanner-v1.1.0';
 const ASSETS = [
   './',
   'index.html',
