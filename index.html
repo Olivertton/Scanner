@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0F1115">
+  <meta name="description" content="Escáner de documentos gratis y privado: varias páginas, DNI a tamaño real, PDF sin marcas de agua. Todo se procesa en tu dispositivo.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Scanner">
+  <title>Scanner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-id" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13.5h3"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="m2 2 20 20M7.5 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14M9.5 4h5L16.5 7H19a2 2 0 0 1 2 2v7.5M14.1 14.1a3.5 3.5 0 0 1-4.2-4.2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="m15 4 5 5M3 21l11-11M14 3v2M19 8h2M17 3l1 1M8 3v3M6.5 4.5h3"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ INICIO ============ -->
+<main id="home" class="screen">
+  <header class="topbar">
+    <div class="brand"><svg class="ico" aria-hidden="true"><use href="#i-logo"/></svg><span>Scanner</span></div>
+    <span class="badge-local"><svg class="ico sm" aria-hidden="true"><use href="#i-shield"/></svg>Procesado en tu dispositivo</span>
+  </header>
+
+  <div class="home-body">
+    <section id="resume" class="resume-card" hidden aria-label="Escaneo en curso">
+      <div class="resume-thumbs" id="resume-thumbs"></div>
+      <div class="resume-text">
+        <strong id="resume-title">Escaneo en curso</strong>
+        <span class="muted">Sigue donde lo dejaste</span>
+      </div>
+      <div class="resume-actions">
+        <button class="btn btn-primary" id="btn-resume" type="button">Continuar</button>
+        <button class="btn btn-ghost" id="btn-clear" type="button">Borrar todo</button>
+      </div>
+    </section>
+
+    <h1 class="home-title">¿Qué quieres escanear?</h1>
+
+    <div class="actions">
+      <button class="action-card is-primary" type="button" data-action="scan-doc">
+        <span class="action-ico"><svg class="ico lg" aria-hidden="true"><use href="#i-doc"/></svg></span>
+        <span class="action-text"><strong>Documento</strong><span>Folios, recibos, apuntes o contratos. Todas las páginas que quieras en un PDF.</span></span>
+      </button>
+      <button class="action-card" type="button" data-action="scan-id">
+        <span class="action-ico"><svg class="ico lg" aria-hidden="true"><use href="#i-id"/></svg></span>
+        <span class="action-text"><strong>DNI o tarjeta</strong><span>Anverso y reverso en un solo A4, a tamaño real.</span></span>
+      </button>
+      <button class="action-card" type="button" data-action="import">
+        <span class="action-ico"><svg class="ico lg" aria-hidden="true"><use href="#i-image"/></svg></span>
+        <span class="action-text"><strong>Importar fotos</strong><span>Elige una o varias fotos de la galería.</span></span>
+      </button>
+    </div>
+
+    <p class="fineprint">Sin anuncios, sin marcas de agua, sin cuenta y sin límites. Nada se sube a internet: las fotos se quedan en este dispositivo y se borran al cerrar.</p>
+  </div>
+</main>
+
+<!-- ============ CÁMARA ============ -->
+<section id="camera" class="screen dark" hidden aria-label="Cámara">
+  <video id="video" playsinline muted autoplay></video>
+  <div id="id-frame" class="id-frame" hidden><span class="corner tl"></span><span class="corner tr"></span><span class="corner br"></span><span class="corner bl"></span></div>
+  <div id="doc-guide" class="doc-guide"><span class="corner tl"></span><span class="corner tr"></span><span class="corner br"></span><span class="corner bl"></span></div>
+
+  <div class="cam-top">
+    <button class="icon-btn on-dark" id="cam-close" type="button" aria-label="Cerrar cámara"><svg class="ico"><use href="#i-x"/></svg></button>
+    <div class="segmented on-dark" role="tablist" aria-label="Modo de escaneo">
+      <button type="button" role="tab" data-mode="doc" id="mode-doc">Documento</button>
+      <button type="button" role="tab" data-mode="id" id="mode-id">DNI / Tarjeta</button>
+    </div>
+    <button class="icon-btn on-dark" id="cam-native" type="button" aria-label="Usar la cámara del sistema"><svg class="ico"><use href="#i-camera"/></svg></button>
+  </div>
+
+  <div id="id-pill" class="pill" hidden><strong id="id-pill-title">Anverso</strong><span id="id-pill-sub">Coloca la cara con la foto dentro del marco</span></div>
+  <p id="cam-hint" class="cam-hint" aria-live="polite">Encuadra el documento sobre un fondo oscuro</p>
+
+  <div class="cam-bottom">
+    <button class="stack-btn" id="cam-stack" type="button" aria-label="Ver páginas" disabled>
+      <span class="stack-imgs" id="stack-imgs"></span>
+      <span class="stack-badge" id="stack-badge" hidden>0</span>
+    </button>
+    <button class="shutter" id="shutter" type="button" aria-label="Capturar página"><span></span></button>
+    <button class="btn btn-done" id="cam-done" type="button" hidden>Listo<svg class="ico sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+  </div>
+  <div id="flash" class="flash"></div>
+  <p class="sr-only" id="cam-live" aria-live="polite"></p>
+
+  <div id="cam-error" class="cam-error" hidden role="alert">
+    <svg class="ico xl" aria-hidden="true"><use href="#i-camera-off"/></svg>
+    <h2 id="cam-error-title">Sin acceso a la cámara</h2>
+    <p id="cam-error-msg">Puedes dar permiso en los ajustes del navegador, o usar la cámara del sistema.</p>
+    <div class="stack-v">
+      <button class="btn btn-primary block" id="err-native" type="button"><svg class="ico sm"><use href="#i-camera"/></svg>Usar la cámara del sistema</button>
+      <button class="btn btn-secondary block on-dark" id="err-gallery" type="button"><svg class="ico sm"><use href="#i-image"/></svg>Elegir de la galería</button>
+      <button class="btn btn-ghost block on-dark" id="err-retry" type="button">Reintentar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REVISIÓN ============ -->
+<section id="review" class="screen" hidden aria-label="Revisar páginas">
+  <header class="topbar">
+    <button class="icon-btn" id="rev-back" type="button" aria-label="Volver al inicio"><svg class="ico"><use href="#i-back"/></svg></button>
+    <div class="topbar-title"><span>Revisar</span><span class="counter" id="rev-counter" aria-live="polite">1 / 1</span></div>
+    <button class="icon-btn" id="rev-organize" type="button" aria-label="Organizar páginas"><svg class="ico"><use href="#i-grid"/></svg></button>
+  </header>
+
+  <div class="carousel" id="carousel" tabindex="0" aria-label="Páginas escaneadas"></div>
+
+  <nav class="toolbar" aria-label="Editar página">
+    <button type="button" class="tool" id="t-crop"><svg class="ico"><use href="#i-crop"/></svg><span>Recortar</span></button>
+    <button type="button" class="tool" id="t-filter"><svg class="ico"><use href="#i-filter"/></svg><span>Filtro</span></button>
+    <button type="button" class="tool" id="t-rotate"><svg class="ico"><use href="#i-rotate"/></svg><span>Girar</span></button>
+    <button type="button" class="tool" id="t-delete"><svg class="ico"><use href="#i-trash"/></svg><span>Borrar</span></button>
+    <button type="button" class="tool" id="t-add"><svg class="ico"><use href="#i-plus"/></svg><span>Añadir</span></button>
+  </nav>
+  <div class="cta-bar">
+    <button class="btn btn-primary block lg" id="btn-export" type="button"><svg class="ico sm"><use href="#i-share"/></svg>Exportar PDF</button>
+  </div>
+</section>
+
+<!-- ============ ORGANIZAR ============ -->
+<section id="organize" class="screen" hidden aria-label="Organizar páginas">
+  <header class="topbar">
+    <button class="icon-btn" id="org-back" type="button" aria-label="Volver"><svg class="ico"><use href="#i-back"/></svg></button>
+    <div class="topbar-title"><span>Organizar</span></div>
+    <span class="topbar-spacer"></span>
+  </header>
+  <p class="muted pad">Cambia el orden con las flechas. Las tarjetas DNI se juntan de dos en dos (anverso y reverso) en la misma hoja.</p>
+  <ol class="org-list" id="org-list"></ol>
+</section>
+
+<!-- ============ RECORTE ============ -->
+<section id="crop" class="screen dark" hidden aria-label="Ajustar bordes">
+  <header class="topbar on-dark">
+    <button class="icon-btn on-dark" id="crop-cancel" type="button" aria-label="Cancelar"><svg class="ico"><use href="#i-x"/></svg></button>
+    <div class="topbar-title"><span>Ajustar bordes</span></div>
+    <button class="icon-btn on-dark accent" id="crop-apply-top" type="button" aria-label="Aplicar recorte"><svg class="ico"><use href="#i-check"/></svg></button>
+  </header>
+  <div class="crop-stage" id="crop-stage">
+    <canvas id="crop-canvas"></canvas>
+    <div class="handle" data-i="0" role="slider" tabindex="0" aria-label="Esquina superior izquierda"></div>
+    <div class="handle" data-i="1" role="slider" tabindex="0" aria-label="Esquina superior derecha"></div>
+    <div class="handle" data-i="2" role="slider" tabindex="0" aria-label="Esquina inferior derecha"></div>
+    <div class="handle" data-i="3" role="slider" tabindex="0" aria-label="Esquina inferior izquierda"></div>
+    <canvas id="loupe" class="loupe" width="192" height="192" hidden></canvas>
+  </div>
+  <div class="crop-bar">
+    <button type="button" class="tool on-dark" id="crop-auto"><svg class="ico"><use href="#i-wand"/></svg><span>Detectar</span></button>
+    <button type="button" class="tool on-dark" id="crop-full"><svg class="ico"><use href="#i-expand"/></svg><span>Todo</span></button>
+    <button class="btn btn-primary" id="crop-apply" type="button">Aplicar</button>
+  </div>
+</section>
+
+<!-- ============ HOJAS INFERIORES ============ -->
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="sheet-filter" hidden role="dialog" aria-modal="true" aria-labelledby="filter-title">
+  <div class="sheet-grip"></div>
+  <h2 id="filter-title">Filtro</h2>
+  <div class="filter-row" id="filter-row" role="radiogroup" aria-label="Filtro"></div>
+  <label class="check"><input type="checkbox" id="filter-all"><span>Aplicar a todas las páginas</span></label>
+  <button class="btn btn-primary block" id="filter-done" type="button">Hecho</button>
+</section>
+
+<section class="sheet" id="sheet-export" hidden role="dialog" aria-modal="true" aria-labelledby="export-title">
+  <div class="sheet-grip"></div>
+  <h2 id="export-title">Exportar</h2>
+
+  <label class="field"><span>Nombre del archivo</span><input type="text" id="ex-name" autocomplete="off" spellcheck="false"></label>
+
+  <div class="field"><span>Formato</span>
+    <div class="segmented" role="radiogroup" id="ex-format">
+      <button type="button" role="radio" data-v="pdf" aria-checked="true">PDF</button>
+      <button type="button" role="radio" data-v="jpg" aria-checked="false">JPG</button>
+    </div>
+  </div>
+  <div class="field" id="ex-size-field"><span>Tamaño de página</span>
+    <div class="segmented" role="radiogroup" id="ex-size">
+      <button type="button" role="radio" data-v="a4" aria-checked="true">A4</button>
+      <button type="button" role="radio" data-v="fit" aria-checked="false">Ajustado</button>
+    </div>
+  </div>
+  <div class="field"><span>Calidad</span>
+    <div class="segmented" role="radiogroup" id="ex-quality">
+      <button type="button" role="radio" data-v="high" aria-checked="true">Alta</button>
+      <button type="button" role="radio" data-v="medium" aria-checked="false">Media (más ligero)</button>
+    </div>
+  </div>
+
+  <label class="check"><input type="checkbox" id="ex-wm"><span>Añadir marca de agua <span class="muted">(recomendado al enviar el DNI)</span></span></label>
+  <div class="wm-fields" id="wm-fields" hidden>
+    <label class="field"><span>Copia para…</span><input type="text" id="ex-wm-to" placeholder="p. ej. alquiler piso Hortaleza" autocomplete="off"></label>
+    <p class="muted small" id="wm-preview"></p>
+  </div>
+
+  <p class="note" id="ex-id-note" hidden>Para que el DNI salga a tamaño real, imprime al 100 % (sin «Ajustar a la página»).</p>
+
+  <div class="progress" id="ex-progress" hidden><div class="progress-bar" id="ex-bar"></div><span id="ex-progress-text">Preparando…</span></div>
+
+  <div id="ex-result" class="ex-result" hidden>
+    <div class="file-chip"><svg class="ico"><use href="#i-doc"/></svg><span><strong id="ex-file-name"></strong><span class="muted" id="ex-file-size"></span></span></div>
+    <div class="row">
+      <button class="btn btn-primary grow" id="ex-share" type="button"><svg class="ico sm"><use href="#i-share"/></svg>Compartir</button>
+      <button class="btn btn-secondary grow" id="ex-download" type="button"><svg class="ico sm"><use href="#i-download"/></svg>Guardar</button>
+    </div>
+  </div>
+  <button class="btn btn-primary block lg" id="ex-go" type="button">Crear archivo</button>
+</section>
+
+<div class="snackbar" id="snackbar" role="status" aria-live="polite" hidden><span id="snack-text"></span><button type="button" id="snack-action">Deshacer</button></div>
+
+<input type="file" id="in-native" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-gallery" accept="image/*" multiple hidden>
+</body>
+</html>
